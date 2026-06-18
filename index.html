@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Registro de Baches - Carretera</title>
+    <style>
+        :root {
+            --bg: #f5f5f0;
+            --surface: #ffffff;
+            --primary: #1a6b3c;
+            --primary-dark: #0e4d28;
+            --accent: #e8850c;
+            --danger: #c0392b;
+            --text: #2c2c2c;
+            --text-secondary: #5c5c5c;
+            --border: #d5d5cc;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
+            --radius: 10px;
+            --input-bg: #fafaf7;
+            --gps-color: #2196F3;
+            --gps-bg: #e3f2fd;
+            --chip-bg: #e8f5e9;
+            --chip-text: #1a6b3c;
+            --font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            padding-bottom: 40px;
+        }
+
+        .app-header {
+            background: var(--primary);
+            color: #fff;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.20);
+        }
+        .app-header .logo-icon {
+            font-size: 28px;
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+        }
+        .app-header h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            flex: 1;
+        }
+        .gps-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .gps-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #ff5252;
+            transition: background 0.3s;
+        }
+        .gps-dot.active {
+            background: #69f0ae;
+            box-shadow: 0 0 8px #69f0ae;
+        }
+        .gps-dot.waiting {
+            background: #ffb74d;
+            animation: pulse 0.8s infinite;
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.35;
+            }
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 12px 10px;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 16px 14px;
+            margin-bottom: 14px;
+            border: 1px solid var(--border);
+        }
+        .card h2 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: -0.2px;
+        }
+        .card h2 .icon {
+            font-size: 1.3rem;
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 1;
+            min-width: 100px;
+        }
+        .form-group label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            font-size: 0.95rem;
+            padding: 11px 10px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            background: var(--input-bg);
+            color: var(--text);
+            transition: border 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 107, 60, 0.10);
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 55px;
+            font-size: 0.9rem;
+        }
+        .form-group select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%23555'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 32px;
+            cursor: pointer;
+        }
+
+        .carril-section {
+            margin-bottom: 10px;
+        }
+        .carril-section .carril-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 4px;
+            display: block;
+        }
+        .carril-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+        }
+        .carril-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 11px;
+            border-radius: 22px;
+            border: 2px solid var(--border);
+            background: var(--input-bg);
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .carril-chip input[type="checkbox"] {
+            display: none;
+        }
+        .carril-chip.checked {
+            background: #d4edda;
+            border-color: var(--primary);
+            color: var(--primary-dark);
+            box-shadow: 0 0 0 2px rgba(26, 107, 60, 0.15);
+        }
+        .carril-chip .chip-indicator {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid #aaa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .carril-chip.checked .chip-indicator {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+        .carril-subtitle {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 2px 0 4px 0;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 13px 20px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            letter-spacing: -0.2px;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+            text-decoration: none;
+            white-space: nowrap;
+            min-height: 48px;
+            font-family: inherit;
+        }
+        .btn:active {
+            transform: scale(0.96);
+            transition: transform 0.08s;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(26, 107, 60, 0.30);
+        }
+        .btn-accent {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(232, 133, 12, 0.30);
+        }
+        .btn-outline {
+            background: #fff;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        .btn-danger {
+            background: #fff;
+            color: var(--danger);
+            border: 2px solid var(--danger);
+        }
+        .btn-sm {
+            padding: 7px 14px;
+            font-size: 0.78rem;
+            min-height: 36px;
+            border-radius: 18px;
+        }
+        .btn-block {
+            width: 100%;
+            justify-content: center;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+        .btn-gps {
+            background: var(--gps-color);
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(33, 150, 243, 0.30);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            max-height: 50vh;
+            overflow-y: auto;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.78rem;
+            min-width: 750px;
+        }
+        table thead {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+        table thead th {
+            background: #e9ecef;
+            color: #333;
+            font-weight: 700;
+            padding: 10px 7px;
+            text-align: center;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            border-bottom: 2px solid #ccc;
+            white-space: nowrap;
+        }
+        table tbody td {
+            padding: 8px 6px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+            font-size: 0.76rem;
+        }
+        table tbody tr:hover {
+            background: #f9fafb;
+        }
+        .td-ubicacion {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--primary-dark);
+            text-align: left !important;
+            line-height: 1.3;
+        }
+        .gps-tag {
+            display: inline-block;
+            background: var(--gps-bg);
+            color: var(--gps-color);
+            font-size: 0.65rem;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .gps-tag.no-gps {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+        .badge-superficial {
+            background: #fff9c4;
+            color: #7d6608;
+        }
+        .badge-profundo {
+            background: #ffccbc;
+            color: #bf360c;
+        }
+        .empty-table {
+            text-align: center;
+            padding: 30px;
+            color: #aaa;
+            font-style: italic;
+        }
+        .row-count {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-top: 6px;
+        }
+        .finalizado-badge {
+            display: inline-block;
+            background: #d4edda;
+            color: #155724;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .reporte-cerrado {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.30);
+        }
+        .toast.show {
+            opacity: 1;
+        }
+        .toast.success {
+            background: #1a6b3c;
+        }
+        .toast.error {
+            background: #c0392b;
+        }
+
+        @media print {
+            body {
+                background: #fff;
+                font-size: 10px;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .app-header,
+            .btn,
+            .card:first-of-type,
+            .card:nth-of-type(2),
+            #formBacheCard,
+            #btnFinalizarCard,
+            .toast,
+            .gps-status,
+            .no-print {
+                display: none !important;
+            }
+            .card {
+                box-shadow: none;
+                border: 1px solid #ccc;
+                break-inside: avoid;
+                margin-bottom: 8px;
+                padding: 10px;
+            }
+            .table-wrapper {
+                max-height: none;
+                overflow: visible;
+                border: 1px solid #000;
+            }
+            table {
+                font-size: 8px;
+                min-width: auto;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 8mm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <span class="logo-icon">🛣️</span>
+        <h1>Registro de Baches</h1>
+        <span class="gps-status" id="gpsStatus" title="Tocar para actualizar ubicación">
+            <span class="gps-dot" id="gpsDot"></span>
+            <span id="gpsLabel">GPS</span>
+        </span>
+    </header>
+
+    <div class="container" id="mainContainer">
+
+        <!-- Datos iniciales -->
+        <div class="card" id="cardInicio">
+            <h2><span class="icon">📋</span> Datos del Levantamiento</h2>
+            <div class="form-row">
+                <div class="form-group" style="flex:1; min-width:130px;">
+                    <label>Progresiva Inicial</label>
+                    <input type="text" id="progInicial" placeholder="Ej: 0+000" inputmode="text">
+                </div>
+                <div class="form-group" style="flex:1; min-width:130px;">
+                    <label>Nombre del Inspector</label>
+                    <input type="text" id="nombreInspector" placeholder="Nombre completo" autocomplete="name">
+                </div>
+                <div class="form-group" style="flex:0.8; min-width:100px;">
+                    <label>Fecha</label>
+                    <input type="date" id="fechaTrabajo">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group" style="flex:1; min-width:150px;">
+                    <label>Tramo / Ruta</label>
+                    <input type="text" id="tramoRuta" placeholder="Ej: Ruta 5, Tramo Santiago - Rancagua">
+                </div>
+                <div class="form-group" style="flex:1; min-width:130px;">
+                    <label>Código de Reporte</label>
+                    <input type="text" id="codigoReporte" placeholder="Auto-generado" readonly style="color:#888;">
+                </div>
+            </div>
+            <small style="color:#888;font-size:0.7rem;">⚠️ Complete estos datos antes de iniciar el registro de baches.</small>
+        </div>
+
+        <!-- Formulario de bache -->
+        <div class="card" id="formBacheCard">
+            <h2><span class="icon">🕳️</span> Registrar Nuevo Bache</h2>
+            <div class="form-row">
+                <div class="form-group" style="flex:0.5; min-width:70px;">
+                    <label>Progresiva</label>
+                    <input type="text" id="bacheProgresiva" placeholder="Ej: 1+250" inputmode="text">
+                </div>
+                <div class="form-group" style="flex:0.8; min-width:110px;">
+                    <label>Denominación</label>
+                    <select id="bacheDenominacion">
+                        <option value="Superficial">Superficial</option>
+                        <option value="Profundo">Profundo</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex:0.5; min-width:70px;">
+                    <label>Ancho (m)</label>
+                    <input type="number" id="bacheAncho" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+                </div>
+                <div class="form-group" style="flex:0.5; min-width:70px;">
+                    <label>Largo (m)</label>
+                    <input type="number" id="bacheLargo" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+                </div>
+            </div>
+
+            <div class="carril-section">
+                <span class="carril-label">📍 Ubicación del bache en la calzada</span>
+                <div class="carril-subtitle">🡸 CARRIL IZQUIERDO</div>
+                <div class="carril-row" id="carrilIzqRow">
+                    <label class="carril-chip">
+                        <span class="chip-indicator">✓</span>
+                        <input type="checkbox" class="cb-ubicacion" value="LI-Externo"> Externo
+                    </label>
+                    <label class="carril-chip">
+                        <span class="chip-indicator">✓</span>
+                        <input type="checkbox" class="cb-ubicacion" value="LI-Medio"> Medio
+                    </label>
+                    <label class="carril-chip">
+                        <span class="chip-indicator">✓</span>
+                        <input type="checkbox" class="cb-ubicacion" value="LI-Interno"> Interno
+                    </label>
+                </div>
+                <div class="carril-subtitle">CARRIL DERECHO 🡺</div>
+                <div class="carril-row" id="carrilDerRow">
+                    <label class="carril-chip">
+                        <span class="chip-indicator">✓</span>
+                        <input type="checkbox" class="cb-ubicacion" value="LD-Interno"> Interno
+                    </label>
+                    <label class="carril-chip">
+                        <span class="chip-indicator">✓</span>
+                        <input type="checkbox" class="cb-ubicacion" value="LD-Medio"> Medio
+                    </label>
+                    <label class="carril-chip">
+                        <span class="chip-indicator">✓</span>
+                        <input type="checkbox" class="cb-ubicacion" value="LD-Externo"> Externo
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group" style="flex:1; min-width:120px;">
+                    <label>Posición en la carretera</label>
+                    <input type="text" id="bachePosCarretera" placeholder="Ej: PK 15+200, curva, etc.">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group" style="flex:1; min-width:150px;">
+                    <label>Observaciones</label>
+                    <textarea id="bacheObservaciones" rows="2" placeholder="Anotaciones relevantes..."></textarea>
+                </div>
+            </div>
+
+            <button class="btn btn-gps btn-block" id="btnAddBache" style="margin-top:6px;">
+                📍➕ Añadir Bache (con GPS)
+            </button>
+            <small style="display:block;text-align:center;color:#888;margin-top:5px;font-size:0.7rem;">
+                Se leerá la coordenada GPS al presionar (requiere HTTPS)
+            </small>
+        </div>
+
+        <!-- Tabla de baches -->
+        <div class="card">
+            <h2>
+                <span class="icon">📊</span> Baches Registrados
+                <span class="row-count" id="rowCount">(0 baches)</span>
+            </h2>
+            <div class="table-wrapper" id="tableWrapper">
+                <table id="tablaBaches">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Denominación</th>
+                            <th>Progresiva</th>
+                            <th>Ancho (m)</th>
+                            <th>Largo (m)</th>
+                            <th>Ubicación</th>
+                            <th>Pos. Carretera</th>
+                            <th>Observaciones</th>
+                            <th>GPS</th>
+                            <th class="no-print">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyBaches">
+                        <tr class="empty-table">
+                            <td colspan="10">— No hay baches registrados aún —</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Finalizar reporte -->
+        <div class="card" id="cardFinalizar">
+            <h2><span class="icon">✅</span> Finalizar Reporte</h2>
+            <div id="finalizarContent">
+                <div class="form-row">
+                    <div class="form-group" style="flex:1; min-width:130px;">
+                        <label>Progresiva Final</label>
+                        <input type="text" id="progFinal" placeholder="Ej: 3+500" inputmode="text">
+                    </div>
+                    <div class="form-group" style="flex:1; min-width:130px;">
+                        <label>Hora de Finalización</label>
+                        <input type="time" id="horaFinal">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="flex:1; min-width:150px;">
+                        <label>Observaciones del Levantamiento</label>
+                        <textarea id="obsLevantamiento" rows="2" placeholder="Notas generales..."></textarea>
+                    </div>
+                </div>
+                <button class="btn btn-accent btn-block" id="btnFinalizar">
+                    🔒 Finalizar Reporte
+                </button>
+            </div>
+            <div id="finalizadoInfo" style="display:none;">
+                <p><span class="finalizado-badge">✅ REPORTE FINALIZADO</span></p>
+                <p style="font-size:0.82rem;color:#555;margin-top:6px;">
+                    <strong>Prog. Final:</strong> <span id="resProgFinal">—</span><br>
+                    <strong>Fecha/Hora cierre:</strong> <span id="resFechaCierre">—</span>
+                </p>
+                <button class="btn btn-outline btn-sm" id="btnReabrir" style="margin-top:8px;">
+                    🔓 Reabrir Reporte
+                </button>
+            </div>
+        </div>
+
+        <!-- Botones finales -->
+        <div class="card no-print" style="text-align:center;">
+            <button class="btn btn-primary btn-block" id="btnGuardarPDF" style="margin-bottom:8px;">
+                🖨️📄 Guardar como PDF / Imprimir
+            </button>
+            <button class="btn btn-outline btn-block btn-sm" id="btnExportarCSV">
+                📥 Exportar datos (CSV)
+            </button>
+            <button class="btn btn-danger btn-block btn-sm" id="btnNuevoReporte" style="margin-top:8px;">
+                🗑️ Nuevo Reporte (borrar todo)
+            </button>
+        </div>
+
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function() {
+            const $ = (sel) => document.querySelector(sel);
+            const $$ = (sel) => document.querySelectorAll(sel);
+
+            // DOM elements
+            const progInicialEl = $('#progInicial');
+            const nombreInspectorEl = $('#nombreInspector');
+            const fechaTrabajoEl = $('#fechaTrabajo');
+            const tramoRutaEl = $('#tramoRuta');
+            const codigoReporteEl = $('#codigoReporte');
+            const bacheProgresivaEl = $('#bacheProgresiva');
+            const bacheDenominacionEl = $('#bacheDenominacion');
+            const bacheAnchoEl = $('#bacheAncho');
+            const bacheLargoEl = $('#bacheLargo');
+            const bachePosCarreteraEl = $('#bachePosCarretera');
+            const bacheObservacionesEl = $('#bacheObservaciones');
+            const tbodyBaches = $('#tbodyBaches');
+            const rowCountEl = $('#rowCount');
+            const btnAddBache = $('#btnAddBache');
+            const btnFinalizar = $('#btnFinalizar');
+            const btnReabrir = $('#btnReabrir');
+            const btnGuardarPDF = $('#btnGuardarPDF');
+            const btnExportarCSV = $('#btnExportarCSV');
+            const btnNuevoReporte = $('#btnNuevoReporte');
+            const finalizarContent = $('#finalizarContent');
+            const finalizadoInfo = $('#finalizadoInfo');
+            const progFinalEl = $('#progFinal');
+            const horaFinalEl = $('#horaFinal');
+            const obsLevantamientoEl = $('#obsLevantamiento');
+            const resProgFinalEl = $('#resProgFinal');
+            const resFechaCierreEl = $('#resFechaCierre');
+            const gpsDot = $('#gpsDot');
+            const gpsLabel = $('#gpsLabel');
+            const toastEl = $('#toast');
+            const formBacheCard = $('#formBacheCard');
+
+            // State
+            let baches = [];
+            let reporteFinalizado = false;
+            let ultimaCoordenada = null;
+            let gpsDisponible = 'geolocation' in navigator;
+
+            // Inicialización
+            function init() {
+                if (!fechaTrabajoEl.value) {
+                    fechaTrabajoEl.value = new Date().toISOString().split('T')[0];
+                }
+                if (!horaFinalEl.value) {
+                    horaFinalEl.value = new Date().toTimeString().slice(0, 5);
+                }
+                generarCodigoReporte();
+                cargarDeLocalStorage();
+                renderTabla();
+                actualizarUI();
+                setupEventListeners();
+                actualizarIndicadorGPS();
+            }
+
+            function generarCodigoReporte() {
+                if (!codigoReporteEl.value) {
+                    const ahora = new Date();
+                    codigoReporteEl.value = 'RB-' + ahora.getFullYear() +
+                        String(ahora.getMonth() + 1).padStart(2, '0') +
+                        String(ahora.getDate()).padStart(2, '0') + '-' +
+                        String(ahora.getHours()).padStart(2, '0') +
+                        String(ahora.getMinutes()).padStart(2, '0') +
+                        String(ahora.getSeconds()).padStart(2, '0');
+                }
+            }
+
+            function actualizarIndicadorGPS() {
+                if (!gpsDisponible) {
+                    gpsDot.className = 'gps-dot';
+                    gpsLabel.textContent = 'No GPS';
+                    return;
+                }
+                if (ultimaCoordenada) {
+                    gpsDot.className = 'gps-dot active';
+                    gpsLabel.textContent = 'GPS ✓';
+                } else {
+                    gpsDot.className = 'gps-dot waiting';
+                    gpsLabel.textContent = 'GPS...';
+                }
+            }
+
+            // Función para obtener GPS (solo con interacción del usuario)
+            function obtenerGPS() {
+                return new Promise((resolve, reject) => {
+                    if (!gpsDisponible) {
+                        reject(new Error('Geolocalización no soportada'));
+                        return;
+                    }
+
+                    gpsDot.className = 'gps-dot waiting';
+                    gpsLabel.textContent = 'GPS...';
+
+                    const options = {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 30000
+                    };
+
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            ultimaCoordenada = {
+                                lat: position.coords.latitude,
+                                lng: position.coords.longitude,
+                                accuracy: position.coords.accuracy,
+                                timestamp: new Date(position.timestamp).toISOString()
+                            };
+                            actualizarIndicadorGPS();
+                            resolve(ultimaCoordenada);
+                        },
+                        (error) => {
+                            console.warn('Error GPS:', error.message);
+                            ultimaCoordenada = null;
+                            actualizarIndicadorGPS();
+                            reject(error);
+                        },
+                        options
+                    );
+                });
+            }
+
+            // Manejo de chips de carril (usando evento change)
+            function setupCarrilChips() {
+                document.querySelectorAll('.cb-ubicacion').forEach(checkbox => {
+                    checkbox.addEventListener('change', function() {
+                        const chip = this.closest('.carril-chip');
+                        if (chip) {
+                            chip.classList.toggle('checked', this.checked);
+                        }
+                    });
+                });
+            }
+
+            function obtenerUbicacionesSeleccionadas() {
+                return Array.from(document.querySelectorAll('.cb-ubicacion:checked')).map(cb => cb.value);
+            }
+
+            function limpiarUbicaciones() {
+                document.querySelectorAll('.cb-ubicacion').forEach(cb => {
+                    cb.checked = false;
+                    const chip = cb.closest('.carril-chip');
+                    if (chip) chip.classList.remove('checked');
+                });
+            }
+
+            // Añadir bache
+            async function añadirBache() {
+                if (reporteFinalizado) {
+                    mostrarMensaje('⚠️ Reporte finalizado. Reábralo para añadir baches.', 'error');
+                    return;
+                }
+
+                const progresiva = bacheProgresivaEl.value.trim();
+                const ancho = parseFloat(bacheAnchoEl.value);
+                const largo = parseFloat(bacheLargoEl.value);
+
+                if (!progresiva) {
+                    mostrarMensaje('⚠️ Ingrese la progresiva', 'error');
+                    bacheProgresivaEl.focus();
+                    return;
+                }
+                if (isNaN(ancho) || ancho <= 0) {
+                    mostrarMensaje('⚠️ Ancho inválido', 'error');
+                    bacheAnchoEl.focus();
+                    return;
+                }
+                if (isNaN(largo) || largo <= 0) {
+                    mostrarMensaje('⚠️ Largo inválido', 'error');
+                    bacheLargoEl.focus();
+                    return;
+                }
+
+                const ubicaciones = obtenerUbicacionesSeleccionadas();
+                if (ubicaciones.length === 0) {
+                    mostrarMensaje('⚠️ Seleccione al menos una ubicación', 'error');
+                    return;
+                }
+
+                // Deshabilitar botón y cambiar texto
+                btnAddBache.disabled = true;
+                btnAddBache.textContent = '⏳ Obteniendo GPS...';
+
+                let coordenada = null;
+                try {
+                    coordenada = await obtenerGPS();
+                } catch (e) {
+                    console.warn('No se pudo obtener GPS');
+                } finally {
+                    // Siempre reactivar el botón
+                    btnAddBache.disabled = false;
+                    btnAddBache.textContent = '📍➕ Añadir Bache (con GPS)';
+                }
+
+                const bache = {
+                    id: Date.now(),
+                    numero: baches.length + 1,
+                    denominacion: bacheDenominacionEl.value,
+                    progresiva: progresiva,
+                    ancho: ancho,
+                    largo: largo,
+                    ubicaciones: ubicaciones,
+                    posCarretera: bachePosCarreteraEl.value.trim(),
+                    observaciones: bacheObservacionesEl.value.trim(),
+                    coordenada: coordenada,
+                    timestamp: new Date().toISOString()
+                };
+
+                baches.push(bache);
+                guardarEnLocalStorage();
+                renderTabla();
+                limpiarFormularioBache();
+                actualizarUI();
+
+                if (coordenada) {
+                    mostrarMensaje('✅ Bache #' + bache.numero + ' registrado con GPS', 'success');
+                } else {
+                    mostrarMensaje('⚠️ Bache #' + bache.numero + ' registrado SIN GPS', 'error');
+                }
+
+                document.querySelector('.table-wrapper').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            function limpiarFormularioBache() {
+                bacheProgresivaEl.value = '';
+                bacheAnchoEl.value = '';
+                bacheLargoEl.value = '';
+                bachePosCarreteraEl.value = '';
+                bacheObservacionesEl.value = '';
+                bacheDenominacionEl.value = 'Superficial';
+                limpiarUbicaciones();
+                bacheProgresivaEl.focus();
+            }
+
+            // Render tabla
+            function renderTabla() {
+                if (baches.length === 0) {
+                    tbodyBaches.innerHTML = '<tr class="empty-table"><td colspan="10">— No hay baches registrados aún —</td></tr>';
+                } else {
+                    tbodyBaches.innerHTML = baches.map(b => {
+                        const ubicacionStr = b.ubicaciones.join(', ');
+                        const gpsStr = b.coordenada ?
+                            `<span class="gps-tag">📍 ${b.coordenada.lat.toFixed(5)}, ${b.coordenada.lng.toFixed(5)}</span>` :
+                            '<span class="gps-tag no-gps">Sin GPS</span>';
+                        const badgeClass = b.denominacion === 'Profundo' ? 'badge-profundo' : 'badge-superficial';
+                        return `
+                            <tr>
+                                <td><strong>${b.numero}</strong></td>
+                                <td><span class="badge ${badgeClass}">${b.denominacion}</span></td>
+                                <td>${b.progresiva}</td>
+                                <td>${b.ancho.toFixed(2)}</td>
+                                <td>${b.largo.toFixed(2)}</td>
+                                <td class="td-ubicacion">${ubicacionStr}</td>
+                                <td>${b.posCarretera || '—'}</td>
+                                <td style="max-width:100px;word-break:break-word;">${b.observaciones || '—'}</td>
+                                <td>${gpsStr}</td>
+                                <td class="no-print"><button class="btn btn-danger btn-sm" onclick="window._eliminarBache(${b.id})">🗑️</button></td>
+                            </tr>`;
+                    }).join('');
+                }
+                rowCountEl.textContent = `(${baches.length} bache${baches.length !== 1 ? 's' : ''})`;
+                window._eliminarBache = eliminarBache;
+            }
+
+            function eliminarBache(id) {
+                if (reporteFinalizado) {
+                    mostrarMensaje('⚠️ Reporte finalizado. Reábralo para modificar.', 'error');
+                    return;
+                }
+                if (confirm('¿Eliminar este bache?')) {
+                    baches = baches.filter(b => b.id !== id);
+                    baches.forEach((b, i) => b.numero = i + 1);
+                    guardarEnLocalStorage();
+                    renderTabla();
+                    actualizarUI();
+                    mostrarMensaje('Bache eliminado', 'success');
+                }
+            }
+
+            function finalizarReporte() {
+                if (reporteFinalizado) return;
+                if (baches.length === 0) {
+                    mostrarMensaje('⚠️ Registre al menos un bache', 'error');
+                    return;
+                }
+                if (!progFinalEl.value.trim()) {
+                    mostrarMensaje('⚠️ Ingrese la progresiva final', 'error');
+                    progFinalEl.focus();
+                    return;
+                }
+                if (!horaFinalEl.value) {
+                    horaFinalEl.value = new Date().toTimeString().slice(0, 5);
+                }
+                reporteFinalizado = true;
+                guardarEnLocalStorage();
+                actualizarUI();
+                resProgFinalEl.textContent = progFinalEl.value.trim();
+                resFechaCierreEl.textContent = fechaTrabajoEl.value + ' ' + horaFinalEl.value + ' hrs';
+                mostrarMensaje('✅ Reporte finalizado', 'success');
+            }
+
+            function reabrirReporte() {
+                if (confirm('¿Reabrir el reporte?')) {
+                    reporteFinalizado = false;
+                    guardarEnLocalStorage();
+                    actualizarUI();
+                    mostrarMensaje('🔓 Reporte reabierto', 'success');
+                }
+            }
+
+            function actualizarUI() {
+                if (reporteFinalizado) {
+                    finalizarContent.style.display = 'none';
+                    finalizadoInfo.style.display = 'block';
+                    formBacheCard.style.opacity = '0.6';
+                    formBacheCard.style.pointerEvents = 'none';
+                    btnAddBache.disabled = true;
+                } else {
+                    finalizarContent.style.display = 'block';
+                    finalizadoInfo.style.display = 'none';
+                    formBacheCard.style.opacity = '1';
+                    formBacheCard.style.pointerEvents = 'auto';
+                    btnAddBache.disabled = false;
+                }
+                if (!codigoReporteEl.value) generarCodigoReporte();
+            }
+
+            function guardarComoPDF() {
+                if (baches.length === 0) {
+                    mostrarMensaje('⚠️ No hay baches para el PDF', 'error');
+                    return;
+                }
+                if (!reporteFinalizado) {
+                    mostrarMensaje('⚠️ Finalice el reporte antes de imprimir', 'error');
+                    return;
+                }
+                mostrarMensaje('🖨️ Preparando impresión...', 'success');
+                setTimeout(() => window.print(), 400);
+            }
+
+            function exportarCSV() {
+                if (baches.length === 0) {
+                    mostrarMensaje('⚠️ No hay datos', 'error');
+                    return;
+                }
+                const headers = ['Número', 'Denominación', 'Progresiva', 'Ancho (m)', 'Largo (m)',
+                    'Ubicación', 'Posición Carretera', 'Observaciones', 'GPS Lat', 'GPS Lng', 'Precisión (m)'
+                ];
+                const rows = baches.map(b => [
+                    b.numero, b.denominacion, b.progresiva, b.ancho.toFixed(2), b.largo.toFixed(2),
+                    '"' + b.ubicaciones.join('; ') + '"',
+                    '"' + (b.posCarretera || '') + '"',
+                    '"' + (b.observaciones || '') + '"',
+                    b.coordenada ? b.coordenada.lat.toFixed(7) : '',
+                    b.coordenada ? b.coordenada.lng.toFixed(7) : '',
+                    b.coordenada ? Math.round(b.coordenada.accuracy) : ''
+                ]);
+                const meta = [
+                    ['REPORTE:', codigoReporteEl.value],
+                    ['Inspector:', nombreInspectorEl.value],
+                    ['Fecha:', fechaTrabajoEl.value],
+                    ['Prog. Inicial:', progInicialEl.value],
+                    ['Prog. Final:', progFinalEl.value],
+                    ['Tramo:', tramoRutaEl.value],
+                    ['Total Baches:', baches.length],
+                    ['']
+                ];
+                const csv = [...meta, headers, ...rows].map(r => r.join(',')).join('\n');
+                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'baches_' + codigoReporteEl.value.replace(/[^a-z0-9]/gi, '_') + '.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+                mostrarMensaje('📥 CSV exportado', 'success');
+            }
+
+            function nuevoReporte() {
+                if (baches.length > 0 && !confirm('¿Borrar todo y empezar de nuevo?')) return;
+                baches = [];
+                reporteFinalizado = false;
+                ultimaCoordenada = null;
+                progInicialEl.value = '';
+                progFinalEl.value = '';
+                horaFinalEl.value = new Date().toTimeString().slice(0, 5);
+                obsLevantamientoEl.value = '';
+                codigoReporteEl.value = '';
+                generarCodigoReporte();
+                limpiarFormularioBache();
+                guardarEnLocalStorage();
+                renderTabla();
+                actualizarUI();
+                actualizarIndicadorGPS();
+                mostrarMensaje('🗑️ Nuevo reporte iniciado', 'success');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            // LocalStorage
+            function guardarEnLocalStorage() {
+                try {
+                    const data = {
+                        baches,
+                        reporteFinalizado,
+                        progInicial: progInicialEl.value,
+                        progFinal: progFinalEl.value,
+                        horaFinal: horaFinalEl.value,
+                        obsLevantamiento: obsLevantamientoEl.value,
+                        nombreInspector: nombreInspectorEl.value,
+                        fechaTrabajo: fechaTrabajoEl.value,
+                        tramoRuta: tramoRutaEl.value,
+                        codigoReporte: codigoReporteEl.value,
+                        ultimaCoordenada
+                    };
+                    localStorage.setItem('reporteBaches_v3', JSON.stringify(data));
+                } catch (e) {}
+            }
+
+            function cargarDeLocalStorage() {
+                try {
+                    const raw = localStorage.getItem('reporteBaches_v3');
+                    if (raw) {
+                        const data = JSON.parse(raw);
+                        baches = data.baches || [];
+                        reporteFinalizado = data.reporteFinalizado || false;
+                        progInicialEl.value = data.progInicial || '';
+                        progFinalEl.value = data.progFinal || '';
+                        horaFinalEl.value = data.horaFinal || new Date().toTimeString().slice(0, 5);
+                        obsLevantamientoEl.value = data.obsLevantamiento || '';
+                        nombreInspectorEl.value = data.nombreInspector || '';
+                        fechaTrabajoEl.value = data.fechaTrabajo || new Date().toISOString().split('T')[0];
+                        tramoRutaEl.value = data.tramoRuta || '';
+                        codigoReporteEl.value = data.codigoReporte || '';
+                        ultimaCoordenada = data.ultimaCoordenada || null;
+                        if (!codigoReporteEl.value) generarCodigoReporte();
+                    }
+                } catch (e) {}
+            }
+
+            // Toast
+            let toastTimeout;
+
+            function mostrarMensaje(mensaje, tipo = '') {
+                toastEl.textContent = mensaje;
+                toastEl.className = 'toast ' + tipo + ' show';
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => toastEl.className = 'toast', 2500);
+            }
+
+            function setupEventListeners() {
+                setupCarrilChips();
+
+                btnAddBache.addEventListener('click', añadirBache);
+                btnFinalizar.addEventListener('click', finalizarReporte);
+                btnReabrir.addEventListener('click', reabrirReporte);
+                btnGuardarPDF.addEventListener('click', guardarComoPDF);
+                btnExportarCSV.addEventListener('click', exportarCSV);
+                btnNuevoReporte.addEventListener('click', nuevoReporte);
+
+                [progInicialEl, nombreInspectorEl, fechaTrabajoEl, tramoRutaEl,
+                    progFinalEl, horaFinalEl, obsLevantamientoEl, codigoReporteEl
+                ].forEach(el => el.addEventListener('change', guardarEnLocalStorage));
+
+                // Enter para añadir bache
+                [bacheProgresivaEl, bacheAnchoEl, bacheLargoEl, bachePosCarreteraEl, bacheObservacionesEl]
+                .forEach(el => el.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        añadirBache();
+                    }
+                }));
+
+                // Tocar el indicador GPS para actualizar
+                $('#gpsStatus').addEventListener('click', async () => {
+                    if (!gpsDisponible) {
+                        mostrarMensaje('GPS no disponible en este dispositivo', 'error');
+                        return;
+                    }
+                    try {
+                        await obtenerGPS();
+                        mostrarMensaje('📍 GPS actualizado', 'success');
+                    } catch (e) {
+                        mostrarMensaje('No se pudo obtener ubicación', 'error');
+                    }
+                });
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
